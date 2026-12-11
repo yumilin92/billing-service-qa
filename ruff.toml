@@ -1,0 +1,11 @@
+target-version = "py312"
+line-length = 110
+
+[lint]
+select = ["E", "F", "B", "UP", "BLE"]
+# InvoiceStatus stays (str, Enum): StrEnum changes str() output used in responses
+ignore = ["UP042"]
+
+[lint.flake8-bugbear]
+# FastAPI dependencies are declared as parameter defaults by design
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]

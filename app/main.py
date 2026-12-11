@@ -1,7 +1,7 @@
 """HTTP endpoints. Routes stay thin; the business rules live in domain.py."""
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, UTC
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -128,7 +128,7 @@ def pay_invoice(invoice_id: int, db: Session = Depends(get_db)):
     if invoice.status == models.InvoiceStatus.PAID:
         raise HTTPException(status_code=409, detail="Invoice already paid")
     invoice.status = models.InvoiceStatus.PAID
-    invoice.paid_at = datetime.now(timezone.utc)
+    invoice.paid_at = datetime.now(UTC)
     db.commit()
     db.refresh(invoice)
     return invoice

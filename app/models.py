@@ -29,7 +29,7 @@ class Buyer(Base):
     name: Mapped[str] = mapped_column(String(120))
     credit_limit: Mapped[int]  # whole yen
 
-    invoices: Mapped[list["Invoice"]] = relationship(back_populates="buyer")
+    invoices: Mapped[list[Invoice]] = relationship(back_populates="buyer")
 
 
 class Invoice(Base):
@@ -43,7 +43,7 @@ class Invoice(Base):
     status: Mapped[InvoiceStatus] = mapped_column(default=InvoiceStatus.ISSUED)
     paid_at: Mapped[datetime | None] = mapped_column(default=None)
 
-    buyer: Mapped["Buyer"] = relationship(back_populates="invoices")
+    buyer: Mapped[Buyer] = relationship(back_populates="invoices")
 
 
 class BuyerCreate(BaseModel):

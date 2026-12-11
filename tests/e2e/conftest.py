@@ -31,7 +31,7 @@ def _wait_until_up(url: str, timeout: float = 30.0) -> None:
             with urllib.request.urlopen(url, timeout=1) as resp:
                 if resp.status == 200:
                     return
-        except Exception:
+        except OSError:  # connection refused while uvicorn is still starting
             time.sleep(0.3)
     raise RuntimeError(f"server at {url} did not start in {timeout}s")
 
