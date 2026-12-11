@@ -6,7 +6,7 @@ A small B2B deferred-payment (invoice) service with an automated test suite and 
 
 The domain follows a B2B "buy now, pay later" invoice product: a buyer has a credit limit, every new invoice is credit-screened, and an invoice is either paid or goes overdue.
 
-The testing approach and its reasoning are in [docs/QA-STRATEGY.md](docs/QA-STRATEGY.md). [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) rebuilds the project step by step.
+The testing approach and its reasoning are in [docs/QA-STRATEGY.md](docs/QA-STRATEGY.md).
 
 ## What is tested
 
