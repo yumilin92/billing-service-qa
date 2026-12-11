@@ -1,16 +1,16 @@
 # QA Strategy
 
 How this project is tested, and why it's tested this way. The goal is to catch
-defects at the cheapest, fastest layer possible, and to prove correct behaviour
+defects at the cheapest, fastest layer possible, and to check behaviour
 automatically on every change.
 
 ## The test pyramid
 
 ```
         ▲  fewer, slower, most realistic
-        │      E2E  (Playwright)        2 tests  — real browser + real server
-        │      API  (pytest+TestClient) ~17     — every endpoint over HTTP
-        │      Unit (pytest)            ~20      — pure business rules
+        │      E2E  (Playwright)        2 tests   real browser + real server
+        │      API  (pytest+TestClient) 18 tests  every endpoint over HTTP
+        │      Unit (pytest)            22 cases  pure business rules
         ▼  many, fast, cheapest
 ```
 
@@ -22,10 +22,10 @@ automatically on every change.
   using FastAPI's `TestClient`, each against a fresh in-memory database. They
   verify status codes, JSON bodies, validation, and the wiring between layers.
 - **End-to-end tests** (`tests/e2e/`) use Playwright to click the actual UI in a
-  real browser against a running server. Slow and realistic — kept to the two
-  most important journeys only.
+  real browser against a running server. They are slow and realistic, so there
+  are only two, for the most important journeys.
 
-## What we deliberately test beyond the happy path
+## Beyond the happy path
 
 Risk-based testing means spending effort where a defect would hurt most. In a
 billing system that means **money and state**:
@@ -55,7 +55,7 @@ E2E tests run against a throwaway SQLite file in a background server process.
 3. **Run the full suite** with coverage, failing the build if coverage drops
    below **90%** (currently ~96%).
 
-A red build blocks the change — quality is enforced, not hoped for.
+A red build blocks the change.
 
 ## Load / reliability smoke
 
@@ -64,7 +64,7 @@ virtual users hitting `/health`, invoice creation, and credit lookups. It's a
 guard against gross performance or reliability regressions, not a benchmark.
 Baseline on a laptop: 20 users, **0% errors**, single-digit-millisecond responses.
 
-## What I'd add next (roadmap for a real product)
+## Next steps
 
 - Contract tests / schema snapshots for the public API.
 - Property-based tests (Hypothesis) for the money math.
