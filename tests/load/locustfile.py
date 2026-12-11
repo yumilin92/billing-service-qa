@@ -1,12 +1,8 @@
 """
-Load-test SMOKE with Locust.
+Load smoke test, not a benchmark: checks that the error rate stays at zero and
+response times stay reasonable under concurrent traffic.
 
-This is not a full performance benchmark — it's a quick "does the service stay
-healthy under concurrent traffic?" check. Locust spawns many simulated users
-that repeatedly hit the API; we watch that error rate stays at zero and
-response times stay sane.
-
-Run it (with the server already running on port 8000):
+With the server running on port 8000:
 
     locust -f tests/load/locustfile.py --host http://127.0.0.1:8000 \
            --headless -u 20 -r 5 -t 15s
@@ -24,18 +20,16 @@ DUE = (date.today() + timedelta(days=30)).isoformat()
 
 
 class BillingUser(HttpUser):
-    # Each simulated user waits 0.1–0.5s between actions (think time).
     wait_time = between(0.1, 0.5)
 
     def on_start(self):
-        """Runs once when a simulated user starts: create a buyer with a large
-        limit so invoice creation keeps succeeding during the run."""
+        # Large limit so invoice creation keeps succeeding for the whole run.
         resp = self.client.post(
             "/buyers", json={"name": "Load Buyer", "credit_limit": 100_000_000}
         )
         self.buyer_id = resp.json()["id"]
 
-    @task(3)  # weight 3: called most often
+    @task(3)
     def health(self):
         self.client.get("/health")
 

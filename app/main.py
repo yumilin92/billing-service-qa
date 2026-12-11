@@ -1,13 +1,4 @@
-"""
-The web layer: the FastAPI application and its HTTP endpoints.
-
-Notice the routes are THIN. Each one:
-  1. validates input (Pydantic did most of it already),
-  2. calls the pure business rules in domain.py,
-  3. reads/writes through the database session,
-  4. returns a schema object.
-Thin routes are easy to read and easy to integration-test (Phase 2).
-"""
+"""HTTP endpoints. Routes stay thin; the business rules live in domain.py."""
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
@@ -23,12 +14,11 @@ from .database import Base, engine, get_db
 
 STATIC_DIR = Path(__file__).parent / "static"
 
-# Create the tables if they don't exist yet. Fine for a demo; a production
-# app would use migrations (e.g. Alembic) instead of create_all.
+# Fine for a demo; a production app would use migrations (Alembic) instead.
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="Billing Service — Kessai-style deferred payment",
+    title="Billing Service: Kessai-style deferred payment",
     version="0.1.0",
     description="A small B2B deferred-payment API: buyers with credit limits, "
                 "credit-screened invoices, payments and overdue logic.",
@@ -36,11 +26,10 @@ app = FastAPI(
 
 
 def _outstanding(db: Session, buyer_id: int) -> int:
-    """Sum of a buyer's UNPAID invoice amounts.
+    """Sum of the buyer's unpaid invoices.
 
-    We compute it live from the invoices instead of storing a running total.
-    Computing avoids "the stored number drifted out of sync" bugs — a classic
-    source of financial defects.
+    Computed live rather than stored as a running total, so it cannot drift out
+    of sync with the invoices.
     """
     unpaid = db.scalars(
         select(models.Invoice).where(
@@ -53,25 +42,21 @@ def _outstanding(db: Session, buyer_id: int) -> int:
 
 @app.get("/", include_in_schema=False)
 def index():
-    """Serve the tiny demo UI (used by the Playwright end-to-end tests)."""
+    """Demo UI, used by the Playwright tests."""
     return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")
 def health():
-    """Liveness probe — handy for CI and uptime checks."""
     return {"status": "ok"}
 
 
-# --------------------------------------------------------------------------
-# Buyers
-# --------------------------------------------------------------------------
 @app.post("/buyers", response_model=models.BuyerOut, status_code=201)
 def create_buyer(payload: models.BuyerCreate, db: Session = Depends(get_db)):
     buyer = models.Buyer(name=payload.name, credit_limit=payload.credit_limit)
     db.add(buyer)
     db.commit()
-    db.refresh(buyer)  # reload so buyer.id (assigned by the DB) is populated
+    db.refresh(buyer)
     return buyer
 
 
@@ -97,9 +82,6 @@ def get_credit(buyer_id: int, db: Session = Depends(get_db)):
     )
 
 
-# --------------------------------------------------------------------------
-# Invoices
-# --------------------------------------------------------------------------
 @app.post("/invoices", response_model=models.InvoiceOut, status_code=201)
 def create_invoice(payload: models.InvoiceCreate, db: Session = Depends(get_db)):
     buyer = db.get(models.Buyer, payload.buyer_id)
@@ -108,7 +90,6 @@ def create_invoice(payload: models.InvoiceCreate, db: Session = Depends(get_db))
 
     outstanding = _outstanding(db, payload.buyer_id)
 
-    # The Kessai-style credit screening — the heart of the domain:
     if not domain.can_issue_invoice(buyer.credit_limit, outstanding, payload.amount):
         available = domain.available_credit(buyer.credit_limit, outstanding)
         raise HTTPException(
@@ -143,7 +124,7 @@ def pay_invoice(invoice_id: int, db: Session = Depends(get_db)):
     invoice = db.get(models.Invoice, invoice_id)
     if invoice is None:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    # Paying an already-paid invoice is a conflict, not a success:
+    # Paying twice is a conflict, not an idempotent success.
     if invoice.status == models.InvoiceStatus.PAID:
         raise HTTPException(status_code=409, detail="Invoice already paid")
     invoice.status = models.InvoiceStatus.PAID
@@ -159,7 +140,6 @@ def list_invoices(
     status: models.InvoiceStatus | None = None,
     db: Session = Depends(get_db),
 ):
-    """List invoices, optionally filtered by buyer and/or status."""
     query = select(models.Invoice)
     if buyer_id is not None:
         query = query.where(models.Invoice.buyer_id == buyer_id)

@@ -1,7 +1,6 @@
 """
-API TESTS for invoice endpoints — happy paths AND the negative / edge cases
-that matter most in a billing system (over-limit, invalid amounts, wrong
-state transitions, missing records).
+API tests for the invoice endpoints: happy paths plus over-limit, invalid
+amounts, paying twice and missing records.
 """
 from datetime import date, timedelta
 
@@ -10,7 +9,6 @@ DUE = (date.today() + timedelta(days=30)).isoformat()
 
 
 def _make_buyer(client, limit=100_000, name="Acme K.K."):
-    """Small helper: create a buyer and return its JSON. Keeps tests short."""
     return client.post("/buyers", json={"name": name, "credit_limit": limit}).json()
 
 

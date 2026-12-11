@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Billing Service — demo UI</title>
+<title>Billing Service demo</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; color: #111; }
   h1 { font-size: 20px; }
@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-  <h1>Billing Service — demo</h1>
+  <h1>Billing Service demo</h1>
 
   <section>
     <h2>1. Create buyer</h2>
@@ -83,7 +83,7 @@
     const data = await res.json();
     if (res.status === 201) {
       out.className = "result ok";
-      out.textContent = `Invoice #${data.id} — ${data.status} (amount ${data.amount})`;
+      out.textContent = `Invoice #${data.id}: ${data.status} (amount ${data.amount})`;
     } else {
       out.className = "result error";
       // The API returns {detail: "..."} for our business errors.

@@ -1,11 +1,4 @@
-"""
-UNIT TESTS — the bottom of the test pyramid.
-
-These test the pure functions in app/domain.py directly. No database, no HTTP,
-so they run in microseconds. We use @pytest.mark.parametrize to run the SAME
-test body against MANY input/expected pairs — one test, many cases, including
-the tricky boundaries (exactly at the limit, one yen over, etc.).
-"""
+"""Unit tests for app/domain.py, with boundary cases (exactly at the limit, one yen over)."""
 from datetime import date
 
 import pytest
@@ -13,9 +6,6 @@ import pytest
 from app import domain
 
 
-# --------------------------------------------------------------------------
-# available_credit
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "credit_limit, outstanding, expected",
     [
@@ -29,9 +19,6 @@ def test_available_credit(credit_limit, outstanding, expected):
     assert domain.available_credit(credit_limit, outstanding) == expected
 
 
-# --------------------------------------------------------------------------
-# can_issue_invoice — the credit-screening rule, incl. boundaries
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "credit_limit, outstanding, amount, allowed",
     [
@@ -47,9 +34,6 @@ def test_can_issue_invoice(credit_limit, outstanding, amount, allowed):
     assert domain.can_issue_invoice(credit_limit, outstanding, amount) is allowed
 
 
-# --------------------------------------------------------------------------
-# is_overdue
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "due_date, paid, today, expected",
     [
@@ -63,9 +47,6 @@ def test_is_overdue(due_date, paid, today, expected):
     assert domain.is_overdue(due_date, paid, today) is expected
 
 
-# --------------------------------------------------------------------------
-# days_overdue
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "due_date, today, expected",
     [
@@ -78,9 +59,6 @@ def test_days_overdue(due_date, today, expected):
     assert domain.days_overdue(due_date, today) == expected
 
 
-# --------------------------------------------------------------------------
-# late_fee — integer money math
-# --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "amount, days_late, rate_bps, expected",
     [

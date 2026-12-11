@@ -1,16 +1,8 @@
 """
-Two different kinds of "model" live here — keep them straight:
+ORM models (how rows are stored) and Pydantic schemas (the API contract).
 
-1. ORM models (SQLAlchemy): Buyer, Invoice
-   -> describe how rows are stored in database TABLES.
-
-2. Schemas (Pydantic): *Create / *Out
-   -> describe the shape of JSON coming IN and going OUT of the API,
-      and validate it automatically.
-
-Why separate them? The public API contract (schemas) can stay stable even
-if we later change how things are stored (tables). Mixing them is a common
-source of bugs and leaks (e.g. accidentally returning internal fields).
+They are kept separate so storage can change without changing the API, and so
+internal fields such as `paid_at` are never returned by accident.
 """
 from __future__ import annotations
 
@@ -25,18 +17,11 @@ from .database import Base
 
 
 class InvoiceStatus(str, Enum):
-    """The lifecycle states an invoice can be in.
-
-    Inheriting from `str` means the value serialises to plain text
-    ("ISSUED"/"PAID") in JSON, which is easy to read and assert on in tests.
-    """
+    # str subclass so the status serialises as plain "ISSUED"/"PAID" in JSON
     ISSUED = "ISSUED"
     PAID = "PAID"
 
 
-# ==========================================================================
-# ORM models  (how data is stored)
-# ==========================================================================
 class Buyer(Base):
     __tablename__ = "buyers"
 
@@ -61,18 +46,13 @@ class Invoice(Base):
     buyer: Mapped["Buyer"] = relationship(back_populates="invoices")
 
 
-# ==========================================================================
-# Pydantic schemas  (the API contract, with validation)
-# ==========================================================================
 class BuyerCreate(BaseModel):
-    """Body for POST /buyers. Field(...) rules reject bad input with 422
-    automatically, before our code even runs."""
+    """Body for POST /buyers. Invalid input is rejected with 422."""
     name: str = Field(min_length=1, max_length=120)
     credit_limit: int = Field(ge=0, description="Whole yen, 0 or more")
 
 
 class BuyerOut(BaseModel):
-    # from_attributes=True lets Pydantic read straight from an ORM object.
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
@@ -80,7 +60,7 @@ class BuyerOut(BaseModel):
 
 
 class BuyerCredit(BaseModel):
-    """Response for GET /buyers/{id}/credit — a live credit summary."""
+    """Response for GET /buyers/{id}/credit."""
     buyer_id: int
     credit_limit: int
     outstanding: int
@@ -88,8 +68,7 @@ class BuyerCredit(BaseModel):
 
 
 class InvoiceCreate(BaseModel):
-    """Body for POST /invoices. `gt=0` means the amount MUST be positive —
-    a negative or zero invoice is rejected with 422 automatically."""
+    """Body for POST /invoices. Zero or negative amounts are rejected with 422."""
     buyer_id: int
     amount: int = Field(gt=0, description="Whole yen, must be positive")
     due_date: date

@@ -1,18 +1,13 @@
 """
-Shared pytest fixtures for the unit + API tests.
+Fixtures for the unit and API tests.
 
-conftest.py is special: pytest loads it automatically and any fixture defined
-here is available to every test file below this folder — no imports needed.
-
-The big idea in this file is TEST ISOLATION: every test gets its own brand-new,
-empty, in-memory database. Tests never see each other's data and never touch
-your real billing.db. That's what makes a suite trustworthy — a test passes or
-fails because of the code, not because of leftover data from another test.
+Every test gets its own empty in-memory database, so tests never share data and
+never touch billing.db.
 """
 import os
 
-# Point the app at an in-memory DB *before* importing it, so importing app.main
-# (which creates tables on import) never creates a stray file on disk.
+# Must be set before importing app.main, which creates tables on import;
+# otherwise a stray billing.db appears on disk.
 os.environ.setdefault("BILLING_DB_URL", "sqlite://")
 
 import pytest
@@ -27,40 +22,33 @@ from app.main import app
 
 @pytest.fixture()
 def db_session():
-    """A fresh in-memory SQLite database, unique to each test.
+    """Fresh in-memory SQLite database for one test.
 
-    `sqlite://` (no path) = a database that lives only in RAM.
-    `StaticPool` keeps ONE shared connection, so the schema we create is the
-    same one the test sees (otherwise in-memory SQLite would give each
-    connection its own empty DB).
+    StaticPool keeps a single connection; otherwise in-memory SQLite gives each
+    connection its own empty database and the tables would be missing.
     """
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    Base.metadata.create_all(bind=engine)  # build the tables
+    Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     session = TestingSessionLocal()
     try:
         yield session
     finally:
         session.close()
-        engine.dispose()  # throw the whole database away after the test
+        engine.dispose()
 
 
 @pytest.fixture()
 def client(db_session):
-    """A TestClient whose requests use the per-test database above.
-
-    We do this with FastAPI's `dependency_overrides`: wherever the app asks for
-    `get_db`, give it our test session instead. This is the cleanest way to
-    swap real infrastructure for test infrastructure.
-    """
+    """TestClient that uses the per-test database via dependency_overrides."""
     def override_get_db():
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
-    app.dependency_overrides.clear()  # tidy up so tests stay independent
+    app.dependency_overrides.clear()

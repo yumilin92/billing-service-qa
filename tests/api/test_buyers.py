@@ -1,9 +1,4 @@
-"""
-API TESTS for buyer endpoints — the middle of the pyramid.
-
-Each test uses the `client` fixture (from tests/conftest.py), which talks to a
-fresh in-memory database. We assert on the HTTP status code AND the JSON body.
-"""
+"""API tests for the buyer endpoints. Each test runs on a fresh in-memory database."""
 
 
 def test_health(client):
@@ -22,7 +17,7 @@ def test_create_buyer(client):
     r = client.post("/buyers", json={"name": "Acme K.K.", "credit_limit": 100_000})
     assert r.status_code == 201
     body = r.json()
-    assert body["id"] > 0                 # the DB assigned an id
+    assert body["id"] > 0
     assert body["name"] == "Acme K.K."
     assert body["credit_limit"] == 100_000
 
